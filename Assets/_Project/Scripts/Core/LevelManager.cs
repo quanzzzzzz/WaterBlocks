@@ -13,6 +13,9 @@ public class LevelManager : MonoBehaviour
     [Header("Level Settings")]
     [SerializeField] private float nextLevelDelay = 1f;
 
+    [Header("Win UI")]
+    [SerializeField] private GameObject winPanel;
+
     [Serializable]
     public class BlockData
     {
@@ -45,6 +48,13 @@ public class LevelManager : MonoBehaviour
 
     private void Start()
     {
+        // Ẩn màn hình chiến thắng khi bắt đầu game.
+        if (winPanel != null)
+        {
+            winPanel.SetActive(false);
+        }
+
+        // Kiểm tra các thành phần cần thiết.
         if (gridManager == null ||
             blockManager == null ||
             colorMatchSystem == null)
@@ -56,6 +66,8 @@ public class LevelManager : MonoBehaviour
         levels = CreateLevels();
 
         currentLevelIndex = 0;
+        isTransitioning = false;
+
         LoadLevel(currentLevelIndex);
     }
 
@@ -148,9 +160,15 @@ public class LevelManager : MonoBehaviour
         };
     }
 
+    // =========================
+    // LOAD LEVEL
+    // =========================
+
     private void LoadLevel(int index)
     {
-        if (index < 0 || index >= levels.Length)
+        if (levels == null ||
+            index < 0 ||
+            index >= levels.Length)
         {
             Debug.LogError("LevelManager: Invalid level index!");
             return;
@@ -169,6 +187,10 @@ public class LevelManager : MonoBehaviour
         Debug.Log(level.levelName + " loaded successfully!");
     }
 
+    // =========================
+    // LEVEL COMPLETED
+    // =========================
+
     private void HandleLevelCompleted()
     {
         if (isTransitioning)
@@ -185,7 +207,7 @@ public class LevelManager : MonoBehaviour
 
         yield return new WaitForSeconds(nextLevelDelay);
 
-        // Còn Level tiếp theo.
+        // Nếu còn Level tiếp theo.
         if (currentLevelIndex + 1 < levels.Length)
         {
             currentLevelIndex++;
@@ -193,14 +215,75 @@ public class LevelManager : MonoBehaviour
             Debug.Log("Moving to Level " + CurrentLevel);
 
             LoadLevel(currentLevelIndex);
+
+            isTransitioning = false;
         }
         else
         {
+            // Đã hoàn thành toàn bộ game.
             Debug.Log("CONGRATULATIONS! YOU COMPLETED ALL LEVELS!");
+
+            ShowWinPanel();
+
+            isTransitioning = false;
+        }
+    }
+
+    // =========================
+    // SHOW WIN PANEL
+    // =========================
+
+    private void ShowWinPanel()
+    {
+        if (winPanel != null)
+        {
+            winPanel.SetActive(true);
+        }
+        else
+        {
+            Debug.LogWarning(
+                "LevelManager: WinPanel has not been assigned!"
+            );
+        }
+    }
+
+    // =========================
+    // RESTART GAME
+    // =========================
+
+    public void RestartGame()
+    {
+        Debug.Log("Restarting Game...");
+
+        // Dừng coroutine chuyển Level nếu đang chạy.
+        StopAllCoroutines();
+
+        // Reset trạng thái chuyển màn.
+        isTransitioning = false;
+
+        // Quay lại Level đầu tiên.
+        currentLevelIndex = 0;
+
+        // Ẩn màn hình chiến thắng.
+        if (winPanel != null)
+        {
+            winPanel.SetActive(false);
         }
 
-        isTransitioning = false;
+        // Tải lại Level 1.
+        if (levels != null && levels.Length > 0)
+        {
+            LoadLevel(currentLevelIndex);
+        }
+        else
+        {
+            Debug.LogError("LevelManager: Levels not initialized!");
+        }
     }
+
+    // =========================
+    // CLEANUP
+    // =========================
 
     private void OnDestroy()
     {

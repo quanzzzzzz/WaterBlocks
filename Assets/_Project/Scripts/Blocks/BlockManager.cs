@@ -11,12 +11,14 @@ public class BlockManager : MonoBehaviour
     [Header("Block Settings")]
     [SerializeField] private int nextBlockId = 1;
 
+    // Tạo tất cả Block của một Level.
     public void SpawnLevel(LevelManager.BlockData[] levelBlocks)
     {
-        if (gridManager == null || blockPrefab == null ||
-            colorMatchSystem == null)
+        if (gridManager == null || blockPrefab == null)
         {
-            Debug.LogError("BlockManager: Missing references!");
+            Debug.LogError(
+                "BlockManager: Missing references!"
+            );
             return;
         }
 
@@ -41,9 +43,12 @@ public class BlockManager : MonoBehaviour
             );
         }
 
-        Debug.Log($"Spawned {levelBlocks.Length} blocks.");
+        Debug.Log(
+            $"Spawned {levelBlocks.Length} blocks."
+        );
     }
 
+    // Tạo một Block.
     public Block SpawnBlock(
         BlockColor color,
         Vector2Int origin,
@@ -60,15 +65,6 @@ public class BlockManager : MonoBehaviour
             return null;
         }
 
-        // Kiểm tra toàn bộ vùng đặt Block trước khi tạo.
-        if (!gridManager.CanPlaceBlock(origin, size, null))
-        {
-            Debug.LogError(
-                $"Không thể tạo Block tại {origin}, kích thước {size}"
-            );
-            return null;
-        }
-
         Vector3 worldPosition =
             gridManager.GetBlockWorldPosition(origin, size);
 
@@ -80,13 +76,17 @@ public class BlockManager : MonoBehaviour
         );
 
         Block block = blockObject.GetComponent<Block>();
-        SpriteRenderer sr = blockObject.GetComponent<SpriteRenderer>();
-        BlockMovement movement = blockObject.GetComponent<BlockMovement>();
+
+        SpriteRenderer sr =
+            blockObject.GetComponent<SpriteRenderer>();
+
+        BlockMovement movement =
+            blockObject.GetComponent<BlockMovement>();
 
         if (block == null || sr == null || movement == null)
         {
             Debug.LogError(
-                "Block Prefab cần có Block, SpriteRenderer " +
+                "Block Prefab phải có Block, SpriteRenderer " +
                 "và BlockMovement!"
             );
 
@@ -103,6 +103,7 @@ public class BlockManager : MonoBehaviour
             frozen
         );
 
+        // Đồng bộ kích thước Block với Grid.
         float visualWidth =
             size.x * gridManager.CellSize - gridManager.CellGap;
 
@@ -117,12 +118,14 @@ public class BlockManager : MonoBehaviour
 
         sr.sortingOrder = 2;
 
+        // Kết nối hệ thống kéo thả và ghép màu.
         movement.Setup(
             gridManager,
             block,
             colorMatchSystem
         );
 
+        // Đăng ký Block vào Grid.
         if (!gridManager.RegisterBlock(block))
         {
             Debug.LogError(
@@ -133,11 +136,14 @@ public class BlockManager : MonoBehaviour
             return null;
         }
 
-        Debug.Log($"Spawned Block {block.blockId}: {color}");
+        Debug.Log(
+            $"Spawned Block {block.blockId}: {color}"
+        );
 
         return block;
     }
 
+    // Xóa tất cả Block của Level hiện tại.
     public void ClearAllBlocks()
     {
         for (int i = transform.childCount - 1; i >= 0; i--)
@@ -146,8 +152,10 @@ public class BlockManager : MonoBehaviour
 
             Block block = child.GetComponent<Block>();
 
-            if (block != null && gridManager != null)
+            if (block != null)
+            {
                 gridManager.UnregisterBlock(block);
+            }
 
             Destroy(child.gameObject);
         }
@@ -155,13 +163,13 @@ public class BlockManager : MonoBehaviour
         Debug.Log("All old blocks cleared.");
     }
 
+    // Xóa một Block cụ thể.
     public void RemoveBlock(Block block)
     {
         if (block == null)
             return;
 
-        if (gridManager != null)
-            gridManager.UnregisterBlock(block);
+        gridManager.UnregisterBlock(block);
 
         Destroy(block.gameObject);
     }
